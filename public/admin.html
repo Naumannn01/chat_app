@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div>Admin Panel</div>
+    <div class="top-actions">
+      <button id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <div class="chat-container">
+    <main class="main">
+      <div class="admin-controls">
+        <textarea id="broadcastMsg" placeholder="Broadcast message..."></textarea>
+        <button id="broadcastBtn">Send Broadcast</button>
+      </div>
+      <ul id="messages"></ul>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

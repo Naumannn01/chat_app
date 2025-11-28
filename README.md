@@ -1,14 +1,14 @@
-# Chat App 1.0
+# Chat App 2.0
 
-A simple real-time chat application built with **Node.js**, **Express**, and **Socket.IO**.
-
-## Features
-- Real-time messaging between multiple users
-- Minimal and clean UI
-- Runs locally on your machine
+Upgraded real-time chat app with:
+- Multi-page structure (login, chat, admin)
+- Password-protected rooms
+- Admin access with broadcast
+- Room switching via sidebar
+- Logout functionality
+- Shared CSS for clean UI
 
 ## Setup
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/your-username/chat_app.git
-   cd chat_app
+1. Clone repo
+2. Run `npm install`
+3. Create `.env`:

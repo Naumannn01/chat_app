@@ -1,34 +1,36 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <title>Chat App</title>
-    <style>
-      body { font-family: Arial, sans-serif; margin: 20px; }
-      #messages { list-style: none; padding: 0; }
-      #messages li { padding: 5px; border-bottom: 1px solid #ddd; }
-    </style>
-  </head>
-  <body>
-    <h2>Private Chat Room</h2>
-    <ul id="messages"></ul>
-    <input id="m" autocomplete="off" placeholder="Type a message..." />
-    <button>Send</button>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login - Chat App</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div>🔒 Chat App 2.0</div>
+    <div class="top-actions">
+      <button id="adminTopBtn">Admin Login</button>
+    </div>
+  </header>
 
-    <script src="/socket.io/socket.io.js"></script>
-    <script>
-      const socket = io();
+  <div class="chat-container">
+    <main class="main">
+      <section id="login" class="login">
+        <div class="row">
+          <input id="room" type="text" placeholder="Room name (default: general)" />
+          <input id="password" type="password" placeholder="Password" />
+        </div>
+        <div class="row">
+          <button id="joinBtn">Join Room</button>
+        </div>
+        <p class="hint">
+          Use the room password to join. Admins can use their admin password from the top bar.
+        </p>
+      </section>
+    </main>
+  </div>
 
-      document.querySelector("button").onclick = () => {
-        const msg = document.getElementById("m").value;
-        socket.emit("chat message", msg);
-        document.getElementById("m").value = "";
-      };
-
-      socket.on("chat message", (msg) => {
-        const li = document.createElement("li");
-        li.textContent = msg;
-        document.getElementById("messages").appendChild(li);
-      });
-    </script>
-  </body>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/login.js"></script>
+</body>
 </html>
