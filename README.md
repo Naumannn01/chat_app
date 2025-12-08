@@ -1,14 +1,19 @@
-# Chat App 2.0
+# Chat App v3.0
 
-Upgraded real-time chat app with:
-- Multi-page structure (login, chat, admin)
-- Password-protected rooms
-- Admin access with broadcast
-- Room switching via sidebar
-- Logout functionality
-- Shared CSS for clean UI
+A real-time chat application built with **Node.js**, **Express**, and **Socket.IO**.
 
-## Setup
-1. Clone repo
-2. Run `npm install`
-3. Create `.env`:
+## 🚀 Features
+- Room-based chat with password protection
+- Username login enforcement
+- Persistence with JSON storage
+- Archiving: only last 50 messages per room stay active, older ones move to `archive.json`
+- Typing indicators ("X is typing…")
+- Admin broadcast (optional)
+- Logout and room switching
+
+## 🛠 Setup
+
+Clone the repo:
+```bash
+git clone https://github.com/YOUR-USERNAME/chat-app.git
+cd chat-app
