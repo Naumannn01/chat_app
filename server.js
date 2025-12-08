@@ -1,4 +1,22 @@
-// server.js
+const fs = require("fs");
+const HISTORY_FILE = "messages.json";
+const ARCHIVE_FILE = "archive.json";
+
+function loadFile(file) {
+  if (fs.existsSync(file)) {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  }
+  return {};
+}
+
+function saveFile(file, data) {
+  fs.writeFileSync(file, JSON.stringify(data, null, 2));
+}
+
+// Load persisted history and archive
+let messageHistory = loadFile(HISTORY_FILE);
+let archiveHistory = loadFile(ARCHIVE_FILE);
+
 require("dotenv").config();
 const express = require("express");
 const http = require("http");
@@ -13,7 +31,7 @@ app.use(express.static("public"));
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
-  // Join room with either ROOM_PASSWORD or ADMIN_PASSWORD
+  // Room join
   socket.on("join room", ({ room, password }) => {
     const defaultRoom = process.env.DEFAULT_ROOM || "general";
 
@@ -21,33 +39,82 @@ io.on("connection", (socket) => {
       const targetRoom = room || defaultRoom;
       socket.join(targetRoom);
       socket.emit("room joined", targetRoom);
-      console.log(`User ${socket.id} joined room: ${targetRoom}`);
+
+      // Send last 50 messages to new user
+      if (messageHistory[targetRoom]) {
+        socket.emit("chat history", messageHistory[targetRoom]);
+      }
     } else if (password === process.env.ADMIN_PASSWORD) {
       socket.join("admin");
       socket.emit("admin joined", "Admin access granted");
-      console.log(`Admin ${socket.id} connected`);
     } else {
       socket.emit("room denied", "Invalid password");
     }
   });
 
-  // Normal chat messages (to a specific room)
-  socket.on("chat message", ({ room, msg }) => {
-    if (room) io.to(room).emit("chat message", msg);
+  // Normal chat messages
+  socket.on("chat message", (msgObj) => {
+    if (!msgObj?.room) return;
+
+    // Add timestamp if missing
+    if (!msgObj.time) {
+      msgObj.time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    if (!messageHistory[msgObj.room]) {
+      messageHistory[msgObj.room] = [];
+    }
+
+    messageHistory[msgObj.room].push(msgObj);
+
+    // If more than 50, archive the oldest
+    if (messageHistory[msgObj.room].length > 50) {
+      const excess = messageHistory[msgObj.room].splice(
+        0,
+        messageHistory[msgObj.room].length - 50
+      );
+
+      if (!archiveHistory[msgObj.room]) {
+        archiveHistory[msgObj.room] = [];
+      }
+      archiveHistory[msgObj.room].push(...excess);
+
+      // Save archive
+      saveFile(ARCHIVE_FILE, archiveHistory);
+    }
+
+    // Save current history
+    saveFile(HISTORY_FILE, messageHistory);
+
+    io.to(msgObj.room).emit("chat message", msgObj);
   });
 
-  // Admin broadcast to all rooms
+  // Admin broadcast
   socket.on("admin broadcast", (msg) => {
-    io.emit("chat message", `[ADMIN]: ${msg}`);
+    const msgObj = {
+      room: "admin",
+      user: "ADMIN",
+      msg,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    io.emit("chat message", msgObj);
   });
 
-  // Logout: leave all rooms except the socket's own room
+  // Typing indicators
+  socket.on("typing", (data) => {
+    socket.to(data.room).emit("typing", data);
+  });
+
+  socket.on("stop typing", (data) => {
+    socket.to(data.room).emit("stop typing", data);
+  });
+
+  // Logout
   socket.on("logout", () => {
     for (const room of socket.rooms) {
       if (room !== socket.id) socket.leave(room);
     }
     socket.emit("logged out", "You have left the room");
-    console.log(`User ${socket.id} logged out`);
   });
 
   socket.on("disconnect", () => {

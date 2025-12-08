@@ -2,28 +2,35 @@
 const socket = io();
 
 document.getElementById("joinBtn").onclick = () => {
+  const username = document.getElementById("username").value.trim();
+  if (!username) {
+    alert("Please enter a username.");
+    return;
+  }
+
   const room = document.getElementById("room").value.trim() || "general";
   const password = document.getElementById("password").value.trim();
 
-  // Try joining on this socket (for feedback), and store credentials for the next page
-  socket.emit("join room", { room, password });
-
-  // Persist for chat.html
-  sessionStorage.setItem("role", "user");
+  // Save login info in session
+  sessionStorage.setItem("username", username);
   sessionStorage.setItem("room", room);
   sessionStorage.setItem("password", password);
+  sessionStorage.setItem("role", "user");
+
+  socket.emit("join room", { room, password });
 };
 
 document.getElementById("adminTopBtn").onclick = () => {
+  const username = document.getElementById("username")?.value.trim() || "Admin";
   const password = prompt("Enter ADMIN password:");
   if (!password) return;
 
-  socket.emit("join room", { room: "admin", password });
-
-  // Persist for admin.html
-  sessionStorage.setItem("role", "admin");
+  sessionStorage.setItem("username", username);
   sessionStorage.setItem("room", "admin");
   sessionStorage.setItem("password", password);
+  sessionStorage.setItem("role", "admin");
+
+  socket.emit("join room", { room: "admin", password });
 };
 
 socket.on("room joined", (room) => {
@@ -36,8 +43,5 @@ socket.on("admin joined", () => {
 
 socket.on("room denied", (msg) => {
   alert(msg);
-  // Clean up if bad password
-  sessionStorage.removeItem("role");
-  sessionStorage.removeItem("room");
-  sessionStorage.removeItem("password");
+  sessionStorage.clear();
 });
