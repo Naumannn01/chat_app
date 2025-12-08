@@ -200,3 +200,39 @@ form button.send:hover { background: var(--brand-dark); }
   margin: 4px 8px;
   font-style: italic;
 }
+
+/* Add to public/css/style.css */
+.status {
+  font-size: 12px;
+  margin-left: 6px;
+  color: var(--muted-text);
+}
+
+ul{
+  list-style: none;
+}
+/* Ensure chat-container fills viewport height */
+.chat-container {
+  height: calc(100vh - 64px); /* subtract header height */
+  display: flex;
+  flex-direction: row;
+}
+
+/* Main chat area: flex column */
+.main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Messages scroll independently */
+#messages {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* Chat form stays pinned at bottom */
+#chat-form {
+  flex-shrink: 0;
+  background: var(--surface);
+}

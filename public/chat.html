@@ -1,18 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <title>Chat Room</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
 </head>
+
 <body>
   <header>
     <div id="roomName">Chat Room</div>
     <div class="top-actions">
-      
+
       <button id="logoutBtn">Logout</button>
-    </div>
-  </header>
+  
+        <button id="roomsBtn">☰</button>
+        <div id="roomName">Chat Room</div>
+        <button id="usersBtn">👥</button>
+  
+      </div>
+    </header>
+    <div class="overlay" id="overlay"></div>
 
   <div class="chat-container">
     <aside class="sidebar">
@@ -20,6 +29,10 @@
       <button onclick="switchRoom('general')"># General</button>
       <button onclick="switchRoom('tech')"># Tech</button>
       <button onclick="switchRoom('random')"># Random</button>
+      <br>
+      <h4>Online Users</h4>
+      <ul id="usersList"></ul>
+
     </aside>
 
     <main class="main">
@@ -36,4 +49,5 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="js/chat.js"></script>
 </body>
+
 </html>

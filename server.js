@@ -8,12 +8,10 @@ function loadFile(file) {
   }
   return {};
 }
-
 function saveFile(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2));
 }
 
-// Load persisted history and archive
 let messageHistory = loadFile(HISTORY_FILE);
 let archiveHistory = loadFile(ARCHIVE_FILE);
 
@@ -28,100 +26,100 @@ const io = new Server(server);
 
 app.use(express.static("public"));
 
+function generateId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+function updateMessageStatus(room, msgId, status) {
+  const msgs = messageHistory[room];
+  if (!msgs) return null;
+  const msg = msgs.find((m) => m.id === msgId);
+  if (!msg) return null;
+  msg.status = status;
+  saveFile(HISTORY_FILE, messageHistory);
+  return msg;
+}
+
 io.on("connection", (socket) => {
-  console.log("User connected:", socket.id);
-
-  // Room join
-  socket.on("join room", ({ room, password }) => {
+  socket.on("join room", ({ room, password, user }) => {
     const defaultRoom = process.env.DEFAULT_ROOM || "general";
-
     if (password === process.env.ROOM_PASSWORD) {
       const targetRoom = room || defaultRoom;
       socket.join(targetRoom);
+      socket.username = user;
       socket.emit("room joined", targetRoom);
 
-      // Send last 50 messages to new user
       if (messageHistory[targetRoom]) {
         socket.emit("chat history", messageHistory[targetRoom]);
       }
-    } else if (password === process.env.ADMIN_PASSWORD) {
-      socket.join("admin");
-      socket.emit("admin joined", "Admin access granted");
+
+      socket.to(targetRoom).emit("system message", `${user} joined the room`);
+      updateUsersList(targetRoom);
     } else {
       socket.emit("room denied", "Invalid password");
     }
   });
 
-  // Normal chat messages
   socket.on("chat message", (msgObj) => {
     if (!msgObj?.room) return;
-
-    // Add timestamp if missing
     if (!msgObj.time) {
       msgObj.time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
+    if (!msgObj.id) msgObj.id = generateId();
+    msgObj.status = "sent";
 
-    if (!messageHistory[msgObj.room]) {
-      messageHistory[msgObj.room] = [];
-    }
-
+    if (!messageHistory[msgObj.room]) messageHistory[msgObj.room] = [];
     messageHistory[msgObj.room].push(msgObj);
 
-    // If more than 50, archive the oldest
     if (messageHistory[msgObj.room].length > 50) {
-      const excess = messageHistory[msgObj.room].splice(
-        0,
-        messageHistory[msgObj.room].length - 50
-      );
-
-      if (!archiveHistory[msgObj.room]) {
-        archiveHistory[msgObj.room] = [];
-      }
+      const excess = messageHistory[msgObj.room].splice(0, messageHistory[msgObj.room].length - 50);
+      if (!archiveHistory[msgObj.room]) archiveHistory[msgObj.room] = [];
       archiveHistory[msgObj.room].push(...excess);
-
-      // Save archive
       saveFile(ARCHIVE_FILE, archiveHistory);
     }
-
-    // Save current history
     saveFile(HISTORY_FILE, messageHistory);
 
     io.to(msgObj.room).emit("chat message", msgObj);
   });
 
-  // Admin broadcast
-  socket.on("admin broadcast", (msg) => {
-    const msgObj = {
-      room: "admin",
-      user: "ADMIN",
-      msg,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
-    io.emit("chat message", msgObj);
+  socket.on("message delivered", ({ room, msgId }) => {
+    const updated = updateMessageStatus(room, msgId, "delivered");
+    if (updated) io.to(room).emit("update status", { msgId, status: "delivered" });
   });
 
-  // Typing indicators
-  socket.on("typing", (data) => {
-    socket.to(data.room).emit("typing", data);
+  socket.on("message seen", ({ room, msgId }) => {
+    const updated = updateMessageStatus(room, msgId, "seen");
+    if (updated) io.to(room).emit("update status", { msgId, status: "seen" });
   });
 
-  socket.on("stop typing", (data) => {
-    socket.to(data.room).emit("stop typing", data);
-  });
+  socket.on("typing", (data) => socket.to(data.room).emit("typing", data));
+  socket.on("stop typing", (data) => socket.to(data.room).emit("stop typing", data));
 
-  // Logout
   socket.on("logout", () => {
     for (const room of socket.rooms) {
-      if (room !== socket.id) socket.leave(room);
+      if (room !== socket.id) {
+        socket.to(room).emit("system message", `${socket.username} left the room`);
+        socket.leave(room);
+        updateUsersList(room);
+      }
     }
     socket.emit("logged out", "You have left the room");
   });
 
   socket.on("disconnect", () => {
-    console.log("User disconnected:", socket.id);
+    for (const room of socket.rooms) {
+      if (room !== socket.id) {
+        socket.to(room).emit("system message", `${socket.username} disconnected`);
+        updateUsersList(room);
+      }
+    }
   });
+
+  function updateUsersList(room) {
+    const clients = Array.from(io.sockets.adapter.rooms.get(room) || []);
+    const usernames = clients.map(id => io.sockets.sockets.get(id)?.username).filter(Boolean);
+    io.to(room).emit("users list", usernames);
+  }
 });
 
-server.listen(3000, () => {
-  console.log("Server running at http://localhost:3000");
-});
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));
